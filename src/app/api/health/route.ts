@@ -11,7 +11,10 @@ export async function GET() {
   const out: Record<string, unknown> = {
     publicConfig: !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY && !!publicProjectId,
     publicProjectId,
-    serviceAccountEnv: !!process.env.FIREBASE_SERVICE_ACCOUNT_BASE64,
+    serviceAccountEnv: !!(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 || process.env.FIREBASE_SERVICE_ACCOUNT),
+    // Shape hints only (no secret content): length and what it starts with.
+    serviceAccountEnvLength: (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim().length,
+    serviceAccountEnvStartsWith: (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim().slice(0, 2),
   };
   try {
     const app = adminApp();

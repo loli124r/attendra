@@ -35,13 +35,18 @@ export function adminApp(): App {
   const existing = getApps()[0];
   if (existing) return existing;
   let creds: { projectId?: string; clientEmail?: string; privateKey?: string } | null = null;
-  const b64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
-  if (b64 && b64.trim()) {
-    let j: SA;
+  // Accepts either base64 of the key file OR the raw JSON pasted as-is.
+  const rawEnv = (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 || process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+  if (rawEnv) {
+    const v = rawEnv.replace(/^["']|["']$/g, '').trim();
+    let j: SA | null = null;
     try {
-      j = JSON.parse(Buffer.from(b64.trim().replace(/^["']|["']$/g, ''), 'base64').toString('utf8'));
+      j = v.startsWith('{') ? JSON.parse(v) : JSON.parse(Buffer.from(v.replace(/\s+/g, ''), 'base64').toString('utf8'));
     } catch {
-      throw new ApiError(500, 'server_not_configured', 'FIREBASE_SERVICE_ACCOUNT_BASE64 is not valid (could not decode the key JSON). Re-copy it.');
+      j = null;
+    }
+    if (!j?.client_email || !j.private_key) {
+      throw new ApiError(500, 'server_not_configured', 'FIREBASE_SERVICE_ACCOUNT_BASE64 is not valid. Paste the full content of service-account.json (the JSON) as its value, then redeploy.');
     }
     creds = { projectId: j.project_id, clientEmail: j.client_email, privateKey: j.private_key };
   } else if (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
