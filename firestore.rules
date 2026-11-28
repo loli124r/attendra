@@ -1,0 +1,116 @@
+rules_version = '2';
+
+// ATTENDRA security model
+// - Roles live in Firebase Auth custom claims (set only by Cloud Functions).
+// - Accounts, subjects, enrollments, sessions and attendance are written ONLY by
+//   Cloud Functions (Admin SDK bypasses these rules). Clients can never write them.
+// - Admins may edit the academic structure (departments / stages / sections) directly.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() { return request.auth.token.role; }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isDoctor() { return signedIn() && role() == 'doctor'; }
+    function nonEmpty(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      // Users may only change their own UI preferences.
+      allow update: if signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['locale', 'theme'])
+        && (!('locale' in request.resource.data) || request.resource.data.locale in ['ar', 'en'])
+        && (!('theme' in request.resource.data) || request.resource.data.theme in ['light', 'dark', 'system']);
+      allow create, delete: if false;
+    }
+
+    match /students/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /doctors/{uid} {
+      allow read: if signedIn() && (me() == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /departments/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['code', 'nameAr', 'nameEn', 'createdAt', 'updatedAt'])
+        && nonEmpty(request.resource.data.code, 20)
+        && nonEmpty(request.resource.data.nameAr, 120)
+        && nonEmpty(request.resource.data.nameEn, 120);
+      allow delete: if isAdmin();
+    }
+
+    match /stages/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['departmentId', 'level', 'nameAr', 'nameEn', 'createdAt', 'updatedAt'])
+        && nonEmpty(request.resource.data.departmentId, 64)
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 8
+        && nonEmpty(request.resource.data.nameAr, 120)
+        && nonEmpty(request.resource.data.nameEn, 120);
+      allow delete: if isAdmin();
+    }
+
+    match /sections/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['departmentId', 'stageId', 'name', 'createdAt', 'updatedAt'])
+        && nonEmpty(request.resource.data.departmentId, 64)
+        && nonEmpty(request.resource.data.stageId, 64)
+        && nonEmpty(request.resource.data.name, 40);
+      allow delete: if isAdmin();
+    }
+
+    match /subjects/{id} {
+      allow read: if signedIn();
+      allow write: if false; // upsertSubject / deleteSubject functions keep enrollments in sync
+    }
+
+    match /enrollments/{id} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.studentUid == me())
+        || (isDoctor() && me() in resource.data.doctorIds);
+      allow write: if false;
+    }
+
+    match /attendance_sessions/{sid} {
+      allow read: if isAdmin() || (isDoctor() && resource.data.doctorUid == me());
+      allow write: if false;
+
+      // HMAC secret for rotating QR tokens. Never readable by clients:
+      // the owning doctor receives it through the getQrContext Cloud Function.
+      match /private/{doc} {
+        allow read, write: if false;
+      }
+    }
+
+    match /attendance_records/{rid} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.studentUid == me())
+        || (isDoctor() && resource.data.doctorUid == me());
+      allow write: if false;
+    }
+
+    match /settings/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && doc == 'app'
+        && request.resource.data.keys().hasOnly(['defaultDurationMinutes', 'defaultRotationSeconds', 'minAttendancePercent', 'updatedAt'])
+        && request.resource.data.defaultDurationMinutes is int
+        && request.resource.data.defaultDurationMinutes >= 5 && request.resource.data.defaultDurationMinutes <= 240
+        && request.resource.data.defaultRotationSeconds is int
+        && request.resource.data.defaultRotationSeconds >= 10 && request.resource.data.defaultRotationSeconds <= 120
+        && request.resource.data.minAttendancePercent is number
+        && request.resource.data.minAttendancePercent >= 0 && request.resource.data.minAttendancePercent <= 100;
+    }
+
+    // id_registry (uniqueness of university / employee IDs) is server-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
