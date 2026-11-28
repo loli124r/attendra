@@ -1,0 +1,9 @@
+# Never upload secrets — the server reads FIREBASE_SERVICE_ACCOUNT_BASE64 from Vercel env vars
+service-account*.json
+*adminsdk*.json
+firebase-config.txt
+.env.local
+.env
+certificates
+node_modules
+.next

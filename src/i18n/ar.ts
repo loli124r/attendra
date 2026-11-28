@@ -163,7 +163,7 @@ export const ar: Record<keyof typeof en, string> = {
   'settings.minAttendance': 'الحد الأدنى للحضور (%)', 'settings.invalidValues': 'بعض القيم خارج النطاق المسموح.', 'settings.university': 'الجامعة',
   'settings.timezone': 'المنطقة الزمنية', 'settings.version': 'الإصدار',
 
-  'errors.server_not_configured': 'الخادم لا يجد مفتاح حساب الخدمة (service account). ضع ملف service-account.json داخل مجلد المشروع ونفّذ «npm run setup-env» ثم أعد تشغيل الخادم.',
+  'errors.server_not_configured': 'مفتاح الخادم (service account) غير موجود أو غير صالح. محلياً: ضع ملف service-account.json داخل المشروع وأعد التشغيل. على Vercel: تحقق من FIREBASE_SERVICE_ACCOUNT_BASE64 ثم أعد النشر. افتح ‎/api/health للتشخيص.',
   'errors.not_found': 'إجراء الخادم غير موجود. أعد تشغيل الخادم.',
   'errors.loadFailed': 'تعذّر تحميل البيانات', 'errors.unknown_error': 'حدث خطأ ما. حاول مرة أخرى.', 'errors.network': 'خطأ في الشبكة. تحقق من اتصالك.',
   'errors.invalid_credentials': 'الرقم/البريد أو كلمة المرور غير صحيحة.', 'errors.too_many_requests': 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',

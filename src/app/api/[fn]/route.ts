@@ -64,7 +64,14 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ fn: st
         reqAuth = { uid: decoded.uid, token: decoded as unknown as Record<string, unknown> };
       } catch (e) {
         if (e instanceof ApiError) throw e;
-        return json({ error: { reason: 'unauthenticated' } }, 401);
+        const code = String((e as { code?: unknown })?.code || '');
+        const msg = String((e as { message?: unknown })?.message || e);
+        console.error(`[api/${fn}] verifyIdToken failed:`, code, msg);
+        // Only genuine token problems mean "sign in again"; anything else is a server-side config problem.
+        const tokenProblem = /^auth\/(id-token-expired|id-token-revoked|argument-error|invalid-id-token|user-disabled|user-not-found)$/.test(code)
+          && !/aud|audience|project/i.test(msg);
+        if (tokenProblem) return json({ error: { reason: 'unauthenticated' } }, 401);
+        return json({ error: { reason: 'server_not_configured', message: `${code} ${msg}`.trim() } }, 500);
       }
     }
     const result = await h({ data, auth: reqAuth });

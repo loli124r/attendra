@@ -9,3 +9,4 @@ service-account*.json
 firebase-config.txt
 service-account.json
 certificates/
+*adminsdk*.json

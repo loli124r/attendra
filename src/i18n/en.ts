@@ -161,7 +161,7 @@ export const en = {
   'settings.minAttendance': 'Minimum attendance (%)', 'settings.invalidValues': 'Some values are out of range.', 'settings.university': 'University',
   'settings.timezone': 'Time zone', 'settings.version': 'Version',
 
-  'errors.server_not_configured': 'The server is missing its Firebase service-account credentials. Put service-account.json in the project folder, run “npm run setup-env”, then restart the server.',
+  'errors.server_not_configured': 'The server key (service account) is missing or invalid. Locally: put service-account.json in the project and restart. On Vercel: check FIREBASE_SERVICE_ACCOUNT_BASE64 and redeploy. Open /api/health to diagnose.',
   'errors.not_found': 'Server action not found. Restart the server.',
   'errors.loadFailed': 'Could not load data', 'errors.unknown_error': 'Something went wrong. Please try again.', 'errors.network': 'Network error. Check your connection.',
   'errors.invalid_credentials': 'Incorrect ID/email or password.', 'errors.too_many_requests': 'Too many attempts. Wait a moment and try again.',

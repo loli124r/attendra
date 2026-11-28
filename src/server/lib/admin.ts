@@ -31,13 +31,18 @@ function findKeyFile(): SA | null {
  * FIREBASE_PROJECT_ID / FIREBASE_CLIENT_EMAIL / FIREBASE_PRIVATE_KEY trio.
  * They are never sent to the browser (no NEXT_PUBLIC_ prefix).
  */
-function adminApp(): App {
+export function adminApp(): App {
   const existing = getApps()[0];
   if (existing) return existing;
   let creds: { projectId?: string; clientEmail?: string; privateKey?: string } | null = null;
   const b64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
-  if (b64) {
-    const j = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
+  if (b64 && b64.trim()) {
+    let j: SA;
+    try {
+      j = JSON.parse(Buffer.from(b64.trim().replace(/^["']|["']$/g, ''), 'base64').toString('utf8'));
+    } catch {
+      throw new ApiError(500, 'server_not_configured', 'FIREBASE_SERVICE_ACCOUNT_BASE64 is not valid (could not decode the key JSON). Re-copy it.');
+    }
     creds = { projectId: j.project_id, clientEmail: j.client_email, privateKey: j.private_key };
   } else if (process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
     creds = {
